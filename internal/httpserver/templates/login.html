@@ -1,0 +1,20 @@
+{{define "title"}}Sign in · WebightWatch{{end}}
+{{define "content"}}
+<div class="login-wrap">
+  <div class="login-card">
+    <div class="login-brand">⏱ WebightWatch</div>
+    <p class="login-tag">Sign in to your dashboard</p>
+    {{if .Error}}<div class="alert alert-err">{{.Error}}</div>{{end}}
+    {{if .Notice}}<div class="alert alert-ok">{{.Notice}}</div>{{end}}
+    <form method="post" action="/login">
+      <label>Username
+        <input name="username" autofocus required>
+      </label>
+      <label>Password
+        <input type="password" name="password" required>
+      </label>
+      <button type="submit" class="btn-primary">Sign in</button>
+    </form>
+  </div>
+</div>
+{{end}}

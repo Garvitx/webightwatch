@@ -1,0 +1,67 @@
+{{define "title"}}Overview · WebightWatch{{end}}
+{{define "content"}}
+<div class="page-head">
+  <div>
+    <h1>Overview</h1>
+    <div class="stat-row">
+      <span class="stat stat-up"><span class="dot"></span>{{.UpCount}} up</span>
+      <span class="stat stat-down"><span class="dot"></span>{{.DownCount}} down</span>
+      <span class="stat stat-paused"><span class="dot"></span>{{.PausedCount}} paused</span>
+    </div>
+  </div>
+  {{if isAdmin .User}}
+  <a href="/targets/new" class="btn-primary">+ New target</a>
+  {{end}}
+</div>
+
+<form method="get" class="filter-bar">
+  <input name="q" placeholder="Search by name or URL" value="{{.Query}}">
+  <select name="status">
+    <option value="" {{if eq .StatusFilter ""}}selected{{end}}>All statuses</option>
+    <option value="up" {{if eq .StatusFilter "up"}}selected{{end}}>Up</option>
+    <option value="down" {{if eq .StatusFilter "down"}}selected{{end}}>Down</option>
+    <option value="warn" {{if eq .StatusFilter "warn"}}selected{{end}}>Warning</option>
+    <option value="paused" {{if eq .StatusFilter "paused"}}selected{{end}}>Paused</option>
+  </select>
+  <button type="submit" class="btn">Apply</button>
+  <a href="/" class="btn btn-ghost">Reset</a>
+</form>
+
+{{if .OpenIncidents}}
+<div class="incident-banner">
+  <strong>{{len .OpenIncidents}} open incident{{if gt (len .OpenIncidents) 1}}s{{end}}</strong> —
+  <a href="/incidents">view all</a>
+</div>
+{{end}}
+
+<div class="card">
+  <table class="targets-table">
+    <thead>
+      <tr>
+        <th>Status</th>
+        <th>Name</th>
+        <th>URL</th>
+        <th>Latency</th>
+        <th>SSL</th>
+        <th>Last check</th>
+        <th>Detail</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{range .Rows}}
+      <tr>
+        <td>{{statusBadge .Status}}</td>
+        <td><a href="/targets/{{.Target.ID}}" class="target-name">{{.Target.Name}}</a></td>
+        <td class="muted url-cell">{{truncStr .Target.URL 50}}</td>
+        <td>{{if .LatencyMs}}{{.LatencyMs}}ms{{else}}—{{end}}</td>
+        <td>{{if .HasSSLDaysLeft}}<span class="{{if .SSLWarn}}ssl-warn{{end}}">{{.SSLDaysLeft}}d</span>{{else}}—{{end}}</td>
+        <td class="muted">{{if .HasLastChecked}}{{since .LastChecked}}{{else}}never{{end}}</td>
+        <td class="muted small">{{truncStr .LastDetail 60}}</td>
+      </tr>
+      {{else}}
+      <tr><td colspan="7" class="empty">No targets yet. {{if isAdmin $.User}}<a href="/targets/new">Create one</a>.{{end}}</td></tr>
+      {{end}}
+    </tbody>
+  </table>
+</div>
+{{end}}

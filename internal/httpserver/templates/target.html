@@ -1,0 +1,181 @@
+{{define "title"}}{{.Target.Name}} · WebightWatch{{end}}
+{{define "content"}}
+<div class="page-head">
+  <div>
+    <div class="breadcrumb"><a href="/">Overview</a> / {{.Target.Name}}</div>
+    <h1>{{.Target.Name}}
+      {{if .Target.Paused}}<span class="status-pill status-paused">PAUSED</span>{{end}}
+      {{if .OpenIncident}}<span class="status-pill status-down">INCIDENT OPEN</span>{{end}}
+    </h1>
+    <div class="muted"><a href="{{.Target.URL}}" target="_blank" rel="noopener">{{.Target.URL}}</a></div>
+    {{if .Target.Notes}}<p class="notes">{{.Target.Notes}}</p>{{end}}
+  </div>
+  {{if isAdmin .User}}
+  <div class="action-row">
+    <form method="post" action="/targets/{{.Target.ID}}/check-now" class="inline-form">
+      <button class="btn">Check now</button>
+    </form>
+    <form method="post" action="/targets/{{.Target.ID}}/pause" class="inline-form">
+      <button class="btn">{{if .Target.Paused}}Resume{{else}}Pause{{end}}</button>
+    </form>
+    <a href="/targets/{{.Target.ID}}/edit" class="btn">Edit</a>
+    <form method="post" action="/targets/{{.Target.ID}}/delete" class="inline-form" onsubmit="return confirm('Delete this target and ALL its history?')">
+      <button class="btn btn-danger">Delete</button>
+    </form>
+  </div>
+  {{end}}
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h2>Current status</h2>
+    <table class="kv-table">
+      {{range $ct, $enabled := .Target.ChecksEnabled}}
+      {{if $enabled}}
+      {{$r := index $.LastResults $ct}}
+      <tr>
+        <td>{{checkTypeLabel (printf "%s" $ct)}}</td>
+        <td>
+          {{if $r}}
+            {{if eq (printf "%s" $r.Status) "pass"}}
+              <span class="status-pill status-up">PASS</span>
+            {{else if eq (printf "%s" $r.Status) "fail"}}
+              <span class="status-pill status-down">FAIL</span>
+            {{else}}
+              <span class="status-pill status-warn">ERR</span>
+            {{end}}
+            <span class="muted small">{{$r.Detail}}</span>
+          {{else}}
+            <span class="muted">no data</span>
+          {{end}}
+        </td>
+      </tr>
+      {{end}}
+      {{end}}
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>Configuration</h2>
+    <table class="kv-table">
+      <tr><td>Interval</td><td>{{.Target.IntervalSec}}s</td></tr>
+      <tr><td>HTTP method</td><td>{{.Target.Config.HTTP.Method}}</td></tr>
+      <tr><td>Expected status</td><td>{{.Target.Config.HTTP.ExpectedStatus}}</td></tr>
+      <tr><td>HTTP timeout</td><td>{{.Target.Config.HTTP.TimeoutSec}}s</td></tr>
+      <tr><td>SSL warn days</td><td>{{.Target.Config.SSL.WarnDays}}</td></tr>
+      {{if .Target.Config.DNS.ExpectedIPs}}<tr><td>Expected IPs</td><td>{{.Target.Config.DNS.ExpectedIPs}}</td></tr>{{end}}
+      {{if .Target.Config.Content.MustContain}}<tr><td>Content match</td><td><code>{{.Target.Config.Content.MustContain}}</code></td></tr>{{end}}
+      <tr><td>Latency threshold</td><td>{{.Target.Config.Latency.ThresholdMs}}ms ({{.Target.Config.Latency.ConsecutiveFails}} consec.)</td></tr>
+      <tr><td>Alert cooldown</td><td>{{.Target.Alerts.CooldownMinutes}} min</td></tr>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <h2>Latency over time</h2>
+    <div class="time-tabs">
+      <a href="?range=24h" class="{{if eq .Range "24h"}}active{{end}}">24h</a>
+      <a href="?range=7d" class="{{if eq .Range "7d"}}active{{end}}">7d</a>
+      <a href="?range=30d" class="{{if eq .Range "30d"}}active{{end}}">30d</a>
+    </div>
+  </div>
+  <div id="latency-chart-wrap"><canvas id="latency-chart" height="200"></canvas></div>
+  <div id="latency-empty" class="muted small" style="display:none;padding:1rem;">No latency data in this range yet.</div>
+</div>
+
+{{if .OpenIncident}}
+<div class="card">
+  <h2>Open incident</h2>
+  <p>Started {{fmtTime .OpenIncident.StartedAt}} ({{duration .OpenIncident.StartedAt nil}})</p>
+  <p>Affected checks: <strong>{{join ", " .OpenIncident.AffectedTypes}}</strong></p>
+  <p class="muted">{{.OpenIncident.LastDetail}}</p>
+</div>
+{{end}}
+
+<div class="card">
+  <h2>Recent check results</h2>
+  <table class="results-table">
+    <thead><tr><th>Time</th><th>Type</th><th>Status</th><th>Latency</th><th>Detail</th></tr></thead>
+    <tbody>
+      {{range .Results}}
+      <tr>
+        <td class="muted">{{fmtTime .RanAt}}</td>
+        <td>{{checkTypeLabel (printf "%s" .CheckType)}}</td>
+        <td>
+          {{if eq (printf "%s" .Status) "pass"}}<span class="status-pill status-up">PASS</span>
+          {{else if eq (printf "%s" .Status) "fail"}}<span class="status-pill status-down">FAIL</span>
+          {{else}}<span class="status-pill status-warn">ERR</span>{{end}}
+        </td>
+        <td>{{if .LatencyMs}}{{.LatencyMs}}ms{{else}}—{{end}}</td>
+        <td class="muted small">{{truncStr .Detail 80}}</td>
+      </tr>
+      {{else}}
+      <tr><td colspan="5" class="empty">No checks yet.</td></tr>
+      {{end}}
+    </tbody>
+  </table>
+</div>
+
+{{if .PastIncidents}}
+<div class="card">
+  <h2>Past incidents</h2>
+  <table class="results-table">
+    <thead><tr><th>Started</th><th>Ended</th><th>Duration</th><th>Affected</th></tr></thead>
+    <tbody>
+      {{range .PastIncidents}}
+      <tr>
+        <td class="muted">{{fmtTime .StartedAt}}</td>
+        <td class="muted">{{fmtTimePtr .EndedAt}}</td>
+        <td>{{duration .StartedAt .EndedAt}}</td>
+        <td>{{join ", " .AffectedTypes}}</td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+</div>
+{{end}}
+
+<script>
+  const data = {{.LatencyData}};
+  if (!data || data.length === 0) {
+    document.getElementById('latency-chart-wrap').style.display = 'none';
+    document.getElementById('latency-empty').style.display = 'block';
+  } else {
+    const c = document.getElementById('latency-chart');
+    const ctx = c.getContext('2d');
+    const W = c.width = c.parentElement.clientWidth;
+    const H = c.height;
+    const pad = 32;
+    const ts = data.map(p => p.t);
+    const ls = data.map(p => p.l);
+    const tMin = Math.min(...ts), tMax = Math.max(...ts);
+    const lMax = Math.max(...ls, 100);
+    ctx.fillStyle = '#0d111a';
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = '#1f2532';
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= 4; i++) {
+      const y = pad + (H - 2*pad) * i/4;
+      ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(W - pad, y); ctx.stroke();
+      ctx.fillStyle = '#5a6478'; ctx.font = '10px sans-serif';
+      ctx.fillText(Math.round(lMax * (1 - i/4)) + 'ms', 2, y+3);
+    }
+    ctx.strokeStyle = '#00d68f';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    data.forEach((p, i) => {
+      const x = pad + (W - 2*pad) * (p.t - tMin) / Math.max(1, tMax - tMin);
+      const y = pad + (H - 2*pad) * (1 - p.l / lMax);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+    ctx.fillStyle = '#00d68f';
+    data.forEach(p => {
+      const x = pad + (W - 2*pad) * (p.t - tMin) / Math.max(1, tMax - tMin);
+      const y = pad + (H - 2*pad) * (1 - p.l / lMax);
+      ctx.beginPath(); ctx.arc(x, y, 2, 0, Math.PI*2); ctx.fill();
+    });
+  }
+</script>
+{{end}}

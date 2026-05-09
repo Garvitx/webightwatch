@@ -1,0 +1,41 @@
+{{define "layout"}}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{block "title" .}}WebightWatch{{end}}</title>
+<link rel="stylesheet" href="/static/app.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22><circle cx=%228%22 cy=%228%22 r=%226%22 fill=%22%2300d68f%22/></svg>">
+</head>
+<body>
+{{if .DemoMode}}
+<div class="demo-banner">
+  <strong>DEMO MODE</strong> — fictional clients, public reference URLs. Outbound alerts are suppressed.
+  Viewer login: <code>viewer</code> / <code>demo</code>
+</div>
+{{end}}
+{{if .User}}
+<header class="topbar">
+  <div class="brand"><a href="/">⏱ WebightWatch</a></div>
+  <nav>
+    <a href="/">Overview</a>
+    <a href="/incidents">Incidents</a>
+    {{if isAdmin .User}}
+      <a href="/settings">Settings</a>
+      <a href="/users">Users</a>
+    {{end}}
+  </nav>
+  <div class="user-area">
+    <span class="user-tag">{{.User.Username}} <span class="role-tag">{{.User.Role}}</span></span>
+    <form method="post" action="/logout" class="inline-form">
+      <button class="link-btn">Sign out</button>
+    </form>
+  </div>
+</header>
+{{end}}
+<main>
+  {{block "content" .}}{{end}}
+</main>
+<footer><small>WebightWatch · self-hosted website monitoring</small></footer>
+</body>
+</html>{{end}}

@@ -1,0 +1,52 @@
+{{define "title"}}Users · WebightWatch{{end}}
+{{define "content"}}
+<div class="page-head"><h1>Users</h1></div>
+{{if .Notice}}<div class="alert alert-ok">{{.Notice}}</div>{{end}}
+{{if .Error}}<div class="alert alert-err">{{.Error}}</div>{{end}}
+
+<div class="card">
+  <h2>Add user</h2>
+  <form method="post" action="/users" class="inline-grid">
+    <input name="username" placeholder="Username" required>
+    <input type="password" name="password" placeholder="Initial password" required>
+    <select name="role">
+      <option value="viewer">viewer</option>
+      <option value="admin">admin</option>
+    </select>
+    <button class="btn-primary" type="submit">Create</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Existing users</h2>
+  <table class="results-table">
+    <thead><tr><th>Username</th><th>Role</th><th>Created</th><th>Actions</th></tr></thead>
+    <tbody>
+      {{range .Users}}
+      <tr>
+        <td>{{.Username}}</td>
+        <td>
+          <form method="post" action="/users/{{.ID}}/role" class="inline-form">
+            <select name="role">
+              <option value="admin" {{if eq (printf "%s" .Role) "admin"}}selected{{end}}>admin</option>
+              <option value="viewer" {{if eq (printf "%s" .Role) "viewer"}}selected{{end}}>viewer</option>
+            </select>
+            <button class="btn btn-small">Update role</button>
+          </form>
+        </td>
+        <td class="muted">{{fmtTime .CreatedAt}}</td>
+        <td class="action-row">
+          <form method="post" action="/users/{{.ID}}/password" class="inline-form">
+            <input type="password" name="password" placeholder="New password" required>
+            <button class="btn btn-small">Reset password</button>
+          </form>
+          <form method="post" action="/users/{{.ID}}/delete" class="inline-form" onsubmit="return confirm('Delete user {{.Username}}?')">
+            <button class="btn btn-danger btn-small">Delete</button>
+          </form>
+        </td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+</div>
+{{end}}

@@ -1,0 +1,12 @@
+bin/
+dist/
+.git/
+.github/
+*.md
+*.test
+*.out
+.env*
+.idea/
+.vscode/
+.DS_Store
+deploy/

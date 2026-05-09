@@ -1,0 +1,12 @@
+/bin/
+/dist/
+*.exe
+*.test
+*.out
+.env
+.env.local
+.idea/
+.vscode/
+.DS_Store
+webightwatch
+coverage.out

@@ -1,0 +1,86 @@
+{{define "title"}}{{if .IsNew}}New target{{else}}Edit{{end}} · WebightWatch{{end}}
+{{define "content"}}
+<div class="page-head">
+  <h1>{{if .IsNew}}New target{{else}}Edit: {{.Target.Name}}{{end}}</h1>
+</div>
+
+<form method="post" action="{{.PostPath}}" class="target-form">
+  <div class="form-grid">
+    <div class="card">
+      <h2>Basics</h2>
+      <label>Name<input name="name" value="{{.Target.Name}}" required></label>
+      <label>URL<input name="url" type="url" value="{{.Target.URL}}" required placeholder="https://example.com"></label>
+      <label>Notes<textarea name="notes" rows="2">{{.Target.Notes}}</textarea></label>
+      <label>Check interval (seconds, min 30)<input type="number" name="interval_sec" min="30" value="{{if .Target.IntervalSec}}{{.Target.IntervalSec}}{{else}}60{{end}}"></label>
+      <label class="checkbox"><input type="checkbox" name="paused" {{if .Target.Paused}}checked{{end}}> Paused (no checks run)</label>
+    </div>
+
+    <div class="card">
+      <h2>Enabled checks</h2>
+      <label class="checkbox"><input type="checkbox" name="enable_http" {{if hasCheck .Target "http"}}checked{{end}}> HTTP status</label>
+      <label class="checkbox"><input type="checkbox" name="enable_ssl" {{if hasCheck .Target "ssl"}}checked{{end}}> SSL certificate</label>
+      <label class="checkbox"><input type="checkbox" name="enable_dns" {{if hasCheck .Target "dns"}}checked{{end}}> DNS resolution</label>
+      <label class="checkbox"><input type="checkbox" name="enable_content" {{if hasCheck .Target "content"}}checked{{end}}> Content assertion</label>
+      <label class="checkbox"><input type="checkbox" name="enable_latency" {{if hasCheck .Target "latency"}}checked{{end}}> Response latency</label>
+    </div>
+
+    <div class="card">
+      <h2>HTTP options</h2>
+      <label>Method
+        <select name="http_method">
+          {{$m := .Target.Config.HTTP.Method}}
+          <option {{if or (eq $m "GET") (eq $m "")}}selected{{end}}>GET</option>
+          <option {{if eq $m "HEAD"}}selected{{end}}>HEAD</option>
+          <option {{if eq $m "POST"}}selected{{end}}>POST</option>
+        </select>
+      </label>
+      <label>Expected status codes (comma-separated)<input name="http_expected_status" value="{{range $i,$c := .Target.Config.HTTP.ExpectedStatus}}{{if $i}},{{end}}{{$c}}{{end}}" placeholder="200,301"></label>
+      <label>Timeout (sec)<input type="number" name="http_timeout_sec" min="1" value="{{.Target.Config.HTTP.TimeoutSec}}"></label>
+      <label class="checkbox"><input type="checkbox" name="http_follow_redirects" {{if .Target.Config.HTTP.FollowRedirects}}checked{{end}}> Follow redirects</label>
+    </div>
+
+    <div class="card">
+      <h2>Other check options</h2>
+      <label>SSL warn days (comma-separated)<input name="ssl_warn_days" value="{{range $i,$d := .Target.Config.SSL.WarnDays}}{{if $i}},{{end}}{{$d}}{{end}}" placeholder="30,14,7"></label>
+      <label>DNS expected IPs (comma-separated, optional)<input name="dns_expected_ips" value="{{range $i,$ip := .Target.Config.DNS.ExpectedIPs}}{{if $i}},{{end}}{{$ip}}{{end}}"></label>
+      <label>Content must contain<input name="content_must_contain" value="{{.Target.Config.Content.MustContain}}"></label>
+      <label class="checkbox"><input type="checkbox" name="content_is_regex" {{if .Target.Config.Content.IsRegex}}checked{{end}}> Treat as regex</label>
+      <label>Latency threshold (ms)<input type="number" name="latency_threshold_ms" value="{{.Target.Config.Latency.ThresholdMs}}"></label>
+      <label>Consecutive fails before alert<input type="number" name="latency_consecutive_fails" value="{{.Target.Config.Latency.ConsecutiveFails}}"></label>
+    </div>
+
+    <div class="card">
+      <h2>Alert routing</h2>
+      <table class="alert-table">
+        <thead><tr><th></th><th>SMS</th><th>Email</th></tr></thead>
+        <tbody>
+          <tr><td>Down</td>
+            <td><input type="checkbox" name="alert_down_sms" {{if .Target.Alerts.DownSMS}}checked{{end}}></td>
+            <td><input type="checkbox" name="alert_down_email" {{if .Target.Alerts.DownEmail}}checked{{end}}></td></tr>
+          <tr><td>Recovery</td>
+            <td><input type="checkbox" name="alert_recovery_sms" {{if .Target.Alerts.RecoverySMS}}checked{{end}}></td>
+            <td><input type="checkbox" name="alert_recovery_email" {{if .Target.Alerts.RecoveryEmail}}checked{{end}}></td></tr>
+          <tr><td>SSL expiry</td>
+            <td><input type="checkbox" name="alert_ssl_sms" {{if .Target.Alerts.SSLExpirySMS}}checked{{end}}></td>
+            <td><input type="checkbox" name="alert_ssl_email" {{if .Target.Alerts.SSLExpiryEmail}}checked{{end}}></td></tr>
+          <tr><td>Slow response</td>
+            <td><input type="checkbox" name="alert_slow_sms" {{if .Target.Alerts.SlowSMS}}checked{{end}}></td>
+            <td><input type="checkbox" name="alert_slow_email" {{if .Target.Alerts.SlowEmail}}checked{{end}}></td></tr>
+          <tr><td>Content mismatch</td>
+            <td><input type="checkbox" name="alert_content_sms" {{if .Target.Alerts.ContentSMS}}checked{{end}}></td>
+            <td><input type="checkbox" name="alert_content_email" {{if .Target.Alerts.ContentEmail}}checked{{end}}></td></tr>
+          <tr><td>DNS change</td>
+            <td><input type="checkbox" name="alert_dns_sms" {{if .Target.Alerts.DNSChangeSMS}}checked{{end}}></td>
+            <td><input type="checkbox" name="alert_dns_email" {{if .Target.Alerts.DNSChangeEmail}}checked{{end}}></td></tr>
+        </tbody>
+      </table>
+      <label>Cooldown (minutes)<input type="number" name="alert_cooldown_minutes" value="{{if .Target.Alerts.CooldownMinutes}}{{.Target.Alerts.CooldownMinutes}}{{else}}30{{end}}"></label>
+    </div>
+  </div>
+
+  <div class="form-actions">
+    <button type="submit" class="btn-primary">{{if .IsNew}}Create target{{else}}Save changes{{end}}</button>
+    <a href="/" class="btn btn-ghost">Cancel</a>
+  </div>
+</form>
+{{end}}

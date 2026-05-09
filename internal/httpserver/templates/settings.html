@@ -1,0 +1,54 @@
+{{define "title"}}Settings · WebightWatch{{end}}
+{{define "content"}}
+<div class="page-head"><h1>Settings</h1></div>
+{{if .Notice}}<div class="alert alert-ok">{{.Notice}}</div>{{end}}
+{{if .DemoMode}}<div class="alert alert-warn">Demo mode is enabled. Credentials are masked and outbound alerts are suppressed.</div>{{end}}
+
+<form method="post" action="/settings">
+  <div class="form-grid">
+    <div class="card">
+      <h2>SMTP (Email alerts)</h2>
+      <label>Host<input name="smtp_host" value="{{index .Settings "smtp_host"}}" {{if $.DemoMode}}disabled{{end}}></label>
+      <label>Port<input name="smtp_port" type="number" value="{{or (index .Settings "smtp_port") "587"}}" {{if $.DemoMode}}disabled{{end}}></label>
+      <label>Username<input name="smtp_user" value="{{index .Settings "smtp_user"}}" {{if $.DemoMode}}disabled{{end}}></label>
+      <label>Password
+        <input name="smtp_pass" type="password" placeholder="{{if index .Settings "smtp_pass"}}••••••••{{end}}" {{if $.DemoMode}}disabled{{end}}>
+        <input type="hidden" name="smtp_pass_keep" value="1">
+      </label>
+      <label>From address<input name="smtp_from" value="{{index .Settings "smtp_from"}}" placeholder="alerts@example.com" {{if $.DemoMode}}disabled{{end}}></label>
+      <label>TLS mode
+        <select name="smtp_tls" {{if $.DemoMode}}disabled{{end}}>
+          {{$tls := index .Settings "smtp_tls"}}
+          <option value="starttls" {{if or (eq $tls "starttls") (eq $tls "")}}selected{{end}}>STARTTLS (587)</option>
+          <option value="tls" {{if eq $tls "tls"}}selected{{end}}>Implicit TLS (465)</option>
+          <option value="none" {{if eq $tls "none"}}selected{{end}}>None (insecure)</option>
+        </select>
+      </label>
+      <label>Default email recipient<input name="email_to" value="{{index .Settings "email_to"}}" placeholder="ops@example.com" {{if $.DemoMode}}disabled{{end}}></label>
+    </div>
+
+    <div class="card">
+      <h2>TextBee (SMS alerts)</h2>
+      <label>API base URL<input name="textbee_base_url" value="{{or (index .Settings "textbee_base_url") "https://api.textbee.dev"}}" {{if $.DemoMode}}disabled{{end}}></label>
+      <label>Device ID<input name="textbee_device" value="{{index .Settings "textbee_device"}}" {{if $.DemoMode}}disabled{{end}}></label>
+      <label>API key
+        <input name="textbee_api_key" type="password" placeholder="{{if index .Settings "textbee_api_key"}}••••••••{{end}}" {{if $.DemoMode}}disabled{{end}}>
+        <input type="hidden" name="textbee_api_key_keep" value="1">
+      </label>
+      <label>Default SMS recipient<input name="sms_to" value="{{index .Settings "sms_to"}}" placeholder="+15551234567" {{if $.DemoMode}}disabled{{end}}></label>
+    </div>
+
+    <div class="card">
+      <h2>Retention</h2>
+      <label>Raw check results retained for (days)<input name="retention_days" type="number" min="1" value="{{.Retention}}" {{if $.DemoMode}}disabled{{end}}></label>
+      <p class="muted small">Older raw results are pruned daily. Incidents are retained indefinitely. Alert events are retained for 90 days.</p>
+    </div>
+  </div>
+
+  {{if not $.DemoMode}}
+  <div class="form-actions">
+    <button class="btn-primary" type="submit">Save settings</button>
+  </div>
+  {{end}}
+</form>
+{{end}}

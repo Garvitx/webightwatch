@@ -1,0 +1,41 @@
+# Demo-mode docker-compose for WebightWatch.
+# Brings up Postgres + the app on http://localhost:8088
+# Usage:
+#   docker compose up --build
+# Then sign in as admin/changeme (or viewer/demo).
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: webightwatch
+      POSTGRES_PASSWORD: dev_only_password
+      POSTGRES_DB: webightwatch
+    volumes:
+      - ww_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U webightwatch -d webightwatch"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      WW_HTTP_ADDR: 0.0.0.0:8088
+      WW_DATABASE_URL: postgres://webightwatch:dev_only_password@db:5432/webightwatch?sslmode=disable
+      WW_SESSION_SECRET: dev_only_secret_replace_me_with_32_random_bytes
+      WW_DEMO_MODE: "1"
+      WW_LOG_LEVEL: info
+      WW_BOOTSTRAP_ADMIN_USER: admin
+      WW_BOOTSTRAP_ADMIN_PASS: changeme
+    ports:
+      - "8088:8088"
+    restart: unless-stopped
+
+volumes:
+  ww_db:

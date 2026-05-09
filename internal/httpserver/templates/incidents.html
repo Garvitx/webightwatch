@@ -1,0 +1,44 @@
+{{define "title"}}Incidents · WebightWatch{{end}}
+{{define "content"}}
+<div class="page-head"><h1>Incidents</h1></div>
+
+<div class="card">
+  <h2>Open ({{len .Open}})</h2>
+  <table class="results-table">
+    <thead><tr><th>Target</th><th>Started</th><th>Duration</th><th>Affected</th><th>Detail</th></tr></thead>
+    <tbody>
+      {{range .Open}}
+      <tr>
+        <td><a href="/targets/{{.TargetID}}">{{.TargetName}}</a></td>
+        <td class="muted">{{fmtTime .StartedAt}}</td>
+        <td>{{duration .StartedAt nil}}</td>
+        <td>{{join ", " .AffectedTypes}}</td>
+        <td class="muted small">{{truncStr .LastDetail 80}}</td>
+      </tr>
+      {{else}}
+      <tr><td colspan="5" class="empty">No open incidents — all targets healthy.</td></tr>
+      {{end}}
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <h2>Past ({{len .Past}})</h2>
+  <table class="results-table">
+    <thead><tr><th>Target</th><th>Started</th><th>Ended</th><th>Duration</th><th>Affected</th></tr></thead>
+    <tbody>
+      {{range .Past}}
+      <tr>
+        <td><a href="/targets/{{.TargetID}}">{{.TargetName}}</a></td>
+        <td class="muted">{{fmtTime .StartedAt}}</td>
+        <td class="muted">{{fmtTimePtr .EndedAt}}</td>
+        <td>{{duration .StartedAt .EndedAt}}</td>
+        <td>{{join ", " .AffectedTypes}}</td>
+      </tr>
+      {{else}}
+      <tr><td colspan="5" class="empty">No past incidents.</td></tr>
+      {{end}}
+    </tbody>
+  </table>
+</div>
+{{end}}

@@ -2,7 +2,7 @@
 
 **Self-hosted website monitoring** — Go + PostgreSQL, single static binary, multi-user dashboard, SMS + email alerts.
 
-> **Live demo:** _add your URL here once deployed_ · viewer login `viewer` / `demo`
+> **Live demo:** **https://webightwatch-demo.fly.dev** · viewer login `viewer` / `demo`
 
 ![Go](https://img.shields.io/badge/Go-1.25-00ADD8?logo=go&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-336791?logo=postgresql&logoColor=white)

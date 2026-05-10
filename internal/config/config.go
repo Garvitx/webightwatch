@@ -24,7 +24,7 @@ func FromEnv() (*Config, error) {
 	c := &Config{
 		HTTPAddr:          getEnv("WW_HTTP_ADDR", "127.0.0.1:8088"),
 		BaseURL:           getEnv("WW_BASE_URL", ""),
-		DatabaseURL:       os.Getenv("WW_DATABASE_URL"),
+		DatabaseURL:       getEnv("WW_DATABASE_URL", os.Getenv("DATABASE_URL")),
 		SessionSecret:     os.Getenv("WW_SESSION_SECRET"),
 		DemoMode:          getEnvBool("WW_DEMO_MODE", false),
 		LogLevel:          getEnv("WW_LOG_LEVEL", "info"),

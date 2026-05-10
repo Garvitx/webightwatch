@@ -1,0 +1,35 @@
+# Fly.io config for the public WebightWatch demo.
+# Deploy: flyctl deploy
+
+app = "webightwatch-demo"
+primary_region = "bom"   # Mumbai — closest to operator. Change if you prefer.
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  WW_HTTP_ADDR = "0.0.0.0:8088"
+  WW_DEMO_MODE = "1"
+  WW_LOG_LEVEL = "info"
+  WW_BOOTSTRAP_ADMIN_USER = "admin"
+  # WW_DATABASE_URL and WW_SESSION_SECRET and WW_BOOTSTRAP_ADMIN_PASS
+  # are set via `flyctl secrets set`.
+
+[http_service]
+  internal_port = 8088
+  force_https = true
+  auto_stop_machines = "off"   # monitoring service must not sleep
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    interval = "30s"
+    timeout  = "5s"
+    grace_period = "15s"
+    method = "GET"
+    path   = "/health"
+
+[[vm]]
+  cpu_kind  = "shared"
+  cpus      = 1
+  memory_mb = 512
